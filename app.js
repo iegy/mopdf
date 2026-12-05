@@ -7,6 +7,9 @@ const tools = [
   { id: 'images', title: 'الصور إلى PDF', description: 'حوّل صور JPG وPNG لصفحات في ملف واحد.', action: 'حوّل الصور', multiple: true, images: true },
   { id: 'render', title: 'PDF إلى صور', description: 'نزّل الصفحات كصور JPG أو PNG.', action: 'حوّل الصفحات' },
   { id: 'text', title: 'استخراج النص', description: 'احفظ النص القابل للتحديد في ملف TXT.', action: 'استخرج النص' },
+  { id: 'number', title: 'ترقيم الصفحات', description: 'ضيف أرقام الصفحات بالعربي أو الإنجليزي.', action: 'رقّم الصفحات' },
+  { id: 'watermark', title: 'علامة مائية', description: 'ضيف اسمك أو عبارة زي «نسخة للمراجعة».', action: 'ضيف العلامة المائية' },
+  { id: 'compress', title: 'ضغط PDF مصوّر', description: 'قلّل حجم ملفات السكانر والصور.', action: 'اضغط الملف' },
 ];
 
 const iconPaths = {
@@ -16,6 +19,9 @@ const iconPaths = {
   images: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/><circle cx="8" cy="9" r="1"/>',
   render: '<rect x="7" y="6" width="14" height="15" rx="2"/><path d="M16 3H5a2 2 0 0 0-2 2v11m4 2 5-5 3 3 2-2 4 4"/>',
   text: '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
+  number: '<path d="M8 4 5 20M17 4l-3 16M4 9h16M3 15h16"/>',
+  watermark: '<path d="m5 17 11-11 3 3L8 20H5v-3ZM14 8l3 3M12 3H6a2 2 0 0 0-2 2v7m16 1v6a2 2 0 0 1-2 2h-6"/>',
+  compress: '<path d="M4 4h5v5H4zM15 15h5v5h-5zM4 15h5v5H4zM15 4h5v5h-5zM9 9l2 2m2 2 2 2m-6 0 2-2m2-2 2-2"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4m-4 4v2"/>',
   upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/>',
 };
@@ -198,6 +204,18 @@ function selectOption(label, id, choices) {
   option(label, select);
 }
 
+function textOption(label, id, value, placeholder, maxLength, direction) {
+  const field = document.createElement('input');
+  field.type = 'text';
+  field.id = id;
+  field.value = value;
+  field.placeholder = placeholder;
+  field.maxLength = maxLength;
+  field.dir = direction;
+  option(label, field);
+  return field;
+}
+
 function renderOptions() {
   options.replaceChildren();
   if (active.id === 'split') {
@@ -223,6 +241,24 @@ function renderOptions() {
   }
   if (active.id === 'images') {
     selectOption('مقاس الصفحة', 'page-size', [['natural', 'حسب أبعاد الصورة'], ['a4', 'A4']]);
+  }
+  if (active.id === 'number') {
+    const start = textOption('رقم أول صفحة', 'first-number', '١', '١', 9, 'ltr');
+    start.inputMode = 'numeric';
+    selectOption('شكل الأرقام', 'number-style', [['arabic', '١، ٢، ٣'], ['latin', '1, 2, 3']]);
+    selectOption('مكان الترقيم', 'number-place', [['bottom', 'منتصف أسفل الصفحة'], ['top', 'منتصف أعلى الصفحة']]);
+  }
+  if (active.id === 'watermark') {
+    textOption('نص العلامة المائية', 'watermark-text', '', 'مثال: نسخة للمراجعة', 90, 'auto');
+    selectOption('الاتجاه', 'watermark-angle', [['30', 'مائلة'], ['0', 'أفقية']]);
+    selectOption('درجة الظهور', 'watermark-opacity', [['0.25', 'خفيفة'], ['0.45', 'متوسطة'], ['0.7', 'واضحة']]);
+  }
+  if (active.id === 'compress') {
+    selectOption('الجودة بعد الضغط', 'compression', [['balanced', 'متوازنة'], ['small', 'أقل حجم'], ['high', 'أعلى جودة']]);
+    const explanation = document.createElement('p');
+    explanation.className = 'notice';
+    explanation.textContent = 'النسخة المضغوطة بتتكوّن من صور للصفحات. النص فيها مش هيبقى قابل للبحث أو التحديد، والروابط مش هتشتغل.';
+    options.append(explanation);
   }
 }
 
@@ -405,11 +441,18 @@ run.addEventListener('click', async () => {
       format: byId('format')?.value,
       scale: Number(byId('scale')?.value),
       pageSize: byId('page-size')?.value,
+      firstNumber: byId('first-number')?.value,
+      numberStyle: byId('number-style')?.value,
+      numberPlace: byId('number-place')?.value,
+      watermark: byId('watermark-text')?.value,
+      angle: Number(byId('watermark-angle')?.value),
+      opacity: Number(byId('watermark-opacity')?.value),
+      compression: byId('compression')?.value,
       report: message,
     });
     resultUrl = URL.createObjectURL(output.blob);
     const detail = document.createElement('span');
-    detail.textContent = 'ملفك جاهز للتنزيل.';
+    detail.textContent = output.summary ?? 'ملفك جاهز للتنزيل.';
     const download = document.createElement('a');
     download.href = resultUrl;
     download.download = output.name;

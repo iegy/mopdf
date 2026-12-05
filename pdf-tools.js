@@ -97,10 +97,14 @@ async function merge({ files, report }) {
   return makePdf(await output.save(), 'MOPDF-دمج');
 }
 
+function asciiDigits(value) {
+  return value.replace(/[٠-٩]/g, char => String(char.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, char => String(char.charCodeAt(0) - 0x06f0));
+}
+
 function pageRanges(raw, total) {
   if (!raw.trim()) return Array.from({ length: total }, (_, index) => [index]);
-  const parts = raw.replace(/[٠-٩]/g, char => String(char.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, char => String(char.charCodeAt(0) - 0x06f0))
+  const parts = asciiDigits(raw)
     .replace(/[–—−]/g, '-').split(/[,،;؛\n]/);
   return parts.map(part => {
     const match = part.trim().match(/^(\d+)\s*(?:-\s*(\d+))?$/);
@@ -190,6 +194,13 @@ async function rasterize(page, requestedScale, rotation) {
   return canvas;
 }
 
+async function encodeCanvas(canvas, type, quality) {
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, type, quality));
+  canvas.width = 0;
+  if (!blob) throw new Error('مقدرناش نحفظ الصورة. جرّب ملف أصغر.');
+  return blob;
+}
+
 export async function previewPage(document, item) {
   const page = await document.getPage(item.index + 1);
   const rotation = (page.rotate + item.turn) % 360;
@@ -215,10 +226,8 @@ async function render({ files, format, scale, report }) {
       progress(report, index, document.numPages);
       const page = await document.getPage(index);
       const canvas = await rasterize(page, scale);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/' + format, .9));
-      canvas.width = 0;
+      const blob = await encodeCanvas(canvas, 'image/' + format, .9);
       page.cleanup();
-      if (!blob) throw new Error('معرفناش نحوّل الصفحة لصورة.');
       return blob;
     }
     if (document.numPages === 1) {
@@ -286,7 +295,141 @@ async function text({ files, report }) {
   });
 }
 
-const operations = { merge, split, organize, images, render, text };
+const overlayFont = '700 88px "MOPDF Arabic", Tahoma, sans-serif';
+
+async function labelImage(pdf, label, outline = false) {
+  await document.fonts.load(overlayFont, label).catch(() => {});
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  context.font = overlayFont;
+  canvas.width = Math.ceil(context.measureText(label).width) + 28;
+  canvas.height = 142;
+  context.font = overlayFont;
+  const firstLetter = label.match(/\p{Letter}/u)?.[0] ?? '';
+  context.direction = /\p{Script=Arabic}/u.test(firstLetter) ? 'rtl' : 'ltr';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  const x = canvas.width / 2;
+  const y = canvas.height / 2;
+  if (outline) {
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = 9;
+    context.lineJoin = 'round';
+    context.strokeText(label, x, y);
+  }
+  context.fillStyle = '#242238';
+  context.fillText(label, x, y);
+  const png = await encodeCanvas(canvas, 'image/png');
+  return pdf.embedPng(await png.arrayBuffer());
+}
+
+function visiblePage(page) {
+  const box = page.getCropBox();
+  const rotation = (page.getRotation().angle % 360 + 360) % 360;
+  const sideways = rotation === 90 || rotation === 270;
+  return {
+    width: sideways ? box.height : box.width,
+    height: sideways ? box.width : box.height,
+    rotation,
+    toPage(x, y) {
+      switch (rotation) {
+        case 90: return { x: box.x + box.width - y, y: box.y + x };
+        case 180: return { x: box.x + box.width - x, y: box.y + box.height - y };
+        case 270: return { x: box.x + y, y: box.y + box.height - x };
+        default: return { x: box.x + x, y: box.y + y };
+      }
+    },
+  };
+}
+
+async function numberPages({ files, firstNumber, numberStyle, numberPlace, report }) {
+  const digits = asciiDigits(firstNumber.trim());
+  const start = Number(digits);
+  if (!/^\d{1,9}$/.test(digits) || start < 1) {
+    throw new Error('اكتب رقم بداية صحيح من ١ إلى ٩٩٩٩٩٩٩٩٩.');
+  }
+  const { degrees } = await engine('PDFLib', 'pdf-lib.min.js');
+  const pdf = await openPdf(files[0]);
+  const pages = pdf.getPages();
+  if (!pages.length) throw new Error('الملف مفيهوش صفحات.');
+  for (const [index, page] of pages.entries()) {
+    progress(report, index + 1, pages.length);
+    const label = String(start + index);
+    const display = numberStyle === 'arabic' ? label.replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]) : label;
+    const image = await labelImage(pdf, display, true);
+    const view = visiblePage(page);
+    const height = Math.min(23, view.height * .15, view.width * .55 * image.height / image.width);
+    const width = height * image.width / image.height;
+    const margin = Math.min(16, view.height * .07);
+    const y = numberPlace === 'top' ? view.height - margin - height : margin;
+    page.drawImage(image, {
+      ...view.toPage((view.width - width) / 2, y), width, height, rotate: degrees(view.rotation),
+    });
+  }
+  return makePdf(await pdf.save({ updateFieldAppearances: false }), baseName(files[0]) + '-مرقّم');
+}
+
+async function watermarkPages({ files, watermark, angle, opacity, report }) {
+  const label = watermark.trim();
+  if (!label || label.length > 90) throw new Error('اكتب نص العلامة المائية من حرف إلى ٩٠ حرف.');
+  const { degrees } = await engine('PDFLib', 'pdf-lib.min.js');
+  const pdf = await openPdf(files[0]);
+  const pages = pdf.getPages();
+  if (!pages.length) throw new Error('الملف مفيهوش صفحات.');
+  const image = await labelImage(pdf, label);
+  const radians = angle * Math.PI / 180;
+  const cosine = Math.cos(radians);
+  const sine = Math.sin(radians);
+  for (const [index, page] of pages.entries()) {
+    progress(report, index + 1, pages.length);
+    const view = visiblePage(page);
+    const scale = Math.min(
+      view.width * .82 / (image.width * cosine + image.height * sine),
+      view.height * .74 / (image.width * sine + image.height * cosine),
+      Math.min(view.width, view.height) * .18 / image.height,
+    );
+    const { width, height } = image.scale(scale);
+    const x = (view.width - width * cosine + height * sine) / 2;
+    const y = (view.height - width * sine - height * cosine) / 2;
+    page.drawImage(image, { ...view.toPage(x, y), width, height, opacity, rotate: degrees(view.rotation + angle) });
+  }
+  return makePdf(await pdf.save({ updateFieldAppearances: false }), baseName(files[0]) + '-علامة-مائية');
+}
+
+const compressionPresets = {
+  small: { scale: 1.25, quality: .5 },
+  balanced: { scale: 1.67, quality: .68 },
+  high: { scale: 2.08, quality: .83 },
+};
+
+async function compress({ files, compression, report }) {
+  const source = files[0];
+  const preset = compressionPresets[compression];
+  const output = await newPdf(baseName(source));
+  return withPreview(source, async document => {
+    for (let index = 1; index <= document.numPages; index++) {
+      progress(report, index, document.numPages);
+      const original = await document.getPage(index);
+      const { width, height } = original.getViewport({ scale: 1 });
+      const canvas = await rasterize(original, preset.scale);
+      const jpeg = await encodeCanvas(canvas, 'image/jpeg', preset.quality);
+      original.cleanup();
+      const image = await output.embedJpg(await jpeg.arrayBuffer());
+      output.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
+    }
+    const bytes = await output.save();
+    if (bytes.length >= source.size) {
+      throw new Error('الإعداد ده ما قلّلش حجم الملف. جرّب «أقل حجم» لو محتاج تضغطه أكتر.');
+    }
+    const saved = (1 - bytes.length / source.size).toLocaleString('ar-EG', {
+      style: 'percent',
+      maximumFractionDigits: 1,
+    });
+    return { ...makePdf(bytes, baseName(source) + '-مضغوط'), summary: 'حجم الملف قلّ بنسبة ' + saved + '.' };
+  });
+}
+
+const operations = { merge, split, organize, images, render, text, number: numberPages, watermark: watermarkPages, compress };
 export function runTool(id, settings) {
   return operations[id](settings);
 }
