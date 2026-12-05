@@ -40,10 +40,10 @@ export async function openPdf(file) {
 }
 
 export async function openPreview(file) {
-  const renderer = await import('./assets/vendor/pdf.min.mjs').catch(() => {
+  const renderer = await import('./assets/vendor/pdf.min.js').catch(() => {
     throw new Error('تعذّر تحميل أداة المعاينة. جرّب تحديث الصفحة.');
   });
-  renderer.GlobalWorkerOptions.workerSrc = local('pdf.worker.min.mjs');
+  renderer.GlobalWorkerOptions.workerSrc = local('pdf.worker.min.js');
   const job = renderer.getDocument({
     data: await readFile(file),
     cMapUrl: local('cmaps/'),

@@ -14,8 +14,8 @@ const pageFiles = [
   'assets/favicon.svg',
 ];
 const pdfjsFiles = [
-  ['legacy/build/pdf.min.mjs', 'pdf.min.mjs'],
-  ['legacy/build/pdf.worker.min.mjs', 'pdf.worker.min.mjs'],
+  ['legacy/build/pdf.min.mjs', 'pdf.min.js'],
+  ['legacy/build/pdf.worker.min.mjs', 'pdf.worker.min.js'],
   ['LICENSE', 'pdfjs-LICENSE.txt'],
   ...['cmaps', 'iccs', 'standard_fonts', 'wasm'].map(name => [name, name]),
 ];

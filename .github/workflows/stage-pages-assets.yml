@@ -1,0 +1,32 @@
+name: Prepare published MOPDF libraries
+
+on:
+  push:
+    branches: [codex/build-pages-assets]
+
+permissions:
+  contents: write
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --omit=optional
+      - run: npm run build
+      - name: Verify and commit generated assets
+        run: |
+          node --check dist/app.js
+          node --check dist/pdf-tools.js
+          test -s dist/assets/vendor/pdf.min.js
+          test -s dist/assets/vendor/pdf.worker.min.js
+          test -s dist/assets/vendor/pdf-lib.min.js
+          test -s dist/assets/vendor/jszip.min.js
+          test -s dist/assets/arabic.woff2
+          cp -r dist/assets/. assets/
+          git add assets package-lock.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage self-hosted PDF libraries and Arabic font'
+          git push origin "HEAD:${GITHUB_REF_NAME}"

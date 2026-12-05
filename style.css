@@ -28,14 +28,12 @@ button:disabled { cursor: default; opacity: .48; }
 .skip { position: fixed; inset: 10px auto auto 10px; z-index: 2; padding: 10px; background: white; transform: translateY(-150%); }
 .skip:focus { transform: none; }
 .top { border-bottom: 1px solid #e6e4e0; }
-.top-inner { min-height: 76px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+.top-inner { min-height: 76px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; }
 .brand { justify-self: start; display: flex; align-items: center; font: 850 23px/1 system-ui, sans-serif; letter-spacing: -.08em; }
 .brand-icon { display: grid; place-items: center; margin-inline-end: 9px; width: 35px; height: 35px; background: var(--purple); color: var(--lime); border-radius: 10px; font-size: 21px; }
 .brand-light { color: #6d6289; }
 nav { display: flex; gap: 32px; font-weight: 640; font-size: 14px; color: var(--quiet); }
 nav a:hover, .footer a:hover { color: var(--purple); text-decoration: underline; }
-.github { justify-self: end; border: 1px solid var(--line); padding: 7px 13px; border-radius: 9px; font: 650 13px/1.5 system-ui, sans-serif; }
-.github:hover { background: var(--white); }
 .hero { min-height: 398px; display: grid; grid-template-columns: 1.27fr 1fr; align-items: center; position: relative; isolation: isolate; overflow: hidden; border-radius: 27px; margin-block-start: 28px; background: var(--purple); color: #fffefa; }
 .hero-copy { padding: 38px clamp(28px, 6.5vw, 78px) 42px 0; z-index: 1; }
 h1, h2, p { margin: 0; }
@@ -116,7 +114,6 @@ body:has(dialog[open]) { overflow: hidden; }
   .shell { width: calc(100% - 28px); }
   .top-inner { min-height: 62px; gap: 10px; }
   nav { gap: 13px; font-size: 12px; }
-  .github { padding: 5px 8px; font-size: 11px; }
   .brand { font-size: 19px; }
   .brand-icon { width: 29px; height: 29px; font-size: 17px; margin-inline-end: 5px; }
   .hero { display: block; min-height: 0; margin-top: 16px; }

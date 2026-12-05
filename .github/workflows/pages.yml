@@ -11,25 +11,38 @@ permissions:
   id-token: write
 
 concurrency:
-  group: github-pages
+  group: mopdf-pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: npm install --no-audit --no-fund --omit=optional
+      - run: npm ci --no-audit --no-fund --omit=optional
       - run: npm run build
-      - uses: actions/configure-pages@v5
+      - name: Check GitHub Pages source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "type=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
+        if: steps.source.outputs.type == 'workflow'
         with:
           path: dist
+    outputs:
+      source: ${{ steps.source.outputs.type }}
+
+  deploy:
+    if: needs.build.outputs.source == 'workflow'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - uses: actions/deploy-pages@v4
         id: deployment
