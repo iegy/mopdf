@@ -1,4 +1,4 @@
-import { openPdf, openPreview, runTool, previewPage } from './pdf-tools.js';
+import { openPdf, openPreview, runTool, previewPage } from './pdf-tools.js?v=1.1';
 
 const tools = [
   { id: 'merge', title: 'دمج ملفات PDF', description: 'اجمع أكتر من ملف في PDF واحد.', action: 'ادمج الملفات', multiple: true },
