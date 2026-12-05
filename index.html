@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ادمج وقسّم ورتّب ملفات PDF وحوّل الصور، مباشرة في متصفحك مع MOPDF.">
+  <meta name="theme-color" content="#f7f7ef">
+  <title>MOPDF | أدوات PDF بالعربي</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#tools">انتقل للأدوات</a>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="brand" href="./" aria-label="MOPDF الرئيسية" dir="ltr"><span class="brand-icon" aria-hidden="true">M</span> MO<span class="brand-light">PDF</span></a>
+      <nav aria-label="التنقل الرئيسي">
+        <a href="#tools">الأدوات</a>
+        <a href="#privacy">الخصوصية</a>
+      </nav>
+      <a class="github" href="https://github.com/iegy/MOPDF" dir="ltr">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="intro">
+      <div class="hero-copy">
+        <h1 id="intro">ملفات <bdi>PDF</bdi>.<br><span>على طريقتك.</span></h1>
+        <p>ادمج ملفاتك، رتّب صفحاتها وحوّلها بسهولة. كل ده بيحصل جوّه متصفحك.</p>
+        <a class="button hero-button" href="#tools">شوف الأدوات <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true" dir="ltr">
+        <div class="paper back"><i></i><i></i><i></i></div>
+        <div class="paper front"><b>PDF</b><i></i><i></i><i></i></div>
+        <span class="paper-arrow">↗</span>
+      </div>
+    </section>
+    <section id="tools" class="tools" aria-labelledby="tools-title">
+      <h2 id="tools-title">أدوات <bdi>PDF</bdi></h2>
+      <div class="tool-grid" id="tool-grid"></div>
+      <noscript>فعّل JavaScript عشان تقدر تستخدم أدوات MOPDF.</noscript>
+    </section>
+    <section id="privacy" class="privacy" aria-labelledby="privacy-title">
+      <span class="privacy-icon" aria-hidden="true" data-icon="lock"></span>
+      <div><h2 id="privacy-title">ملفاتك بتفضل على جهازك</h2><p>اختيار الملف ومعالجته وتنزيل النتيجة بيحصلوا جوّه المتصفح. مفيش حساب أو رفع لملفاتك.</p></div>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <span dir="ltr">MOPDF</span>
+    <span dir="ltr">Mohammed Hussein | <a href="https://iegy.net/">iegy.net</a></span>
+  </footer>
+
+  <dialog id="workspace" aria-labelledby="workspace-title" aria-describedby="workspace-description">
+    <div class="workspace-inner">
+      <header class="workspace-head">
+        <div>
+          <h2 id="workspace-title"></h2>
+          <p id="workspace-description"></p>
+        </div>
+        <button class="close" id="close" type="button" aria-label="إغلاق الأداة">×</button>
+      </header>
+      <input id="files" type="file" hidden>
+      <button class="drop-zone" id="drop" type="button"><span data-icon="upload" aria-hidden="true"></span><strong id="pick-label"></strong><span>أو اسحب الملفات هنا</span></button>
+      <ul id="file-list" class="file-list" aria-label="الملفات المختارة"></ul>
+      <div id="options"></div>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="result" class="result" hidden></div>
+      <div class="workspace-actions"><button id="run" class="button primary" type="button" disabled></button></div>
+    </div>
+  </dialog>
+
+  <template id="tool-template">
+    <button class="tool-card" type="button">
+      <span class="tool-icon" aria-hidden="true"></span>
+      <span class="tool-name"></span>
+      <span class="tool-description"></span>
+      <span class="tool-arrow" aria-hidden="true">↖</span>
+    </button>
+  </template>
+</body>
+</html>
