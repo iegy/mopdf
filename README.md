@@ -6,7 +6,9 @@
 
 ## النشر على GitHub Pages
 
-من **Settings → Pages → Build and deployment** اختار **GitHub Actions**. لو مفيش تشغيل بدأ بعد التفعيل، افتح **Actions → Publish MOPDF → Run workflow**.
+اختار **Deploy from a branch → main → /(root)** من **Settings → Pages** لنشر النسخة الجاهزة. المكتبات والخط العربي موجودين في `assets/`، والمعالجة كلها محلية داخل المتصفح. مصدر **GitHub Actions** مدعوم كمان وبيبني النسخة قبل نشرها.
+
+عند تحديث إصدارات المكتبات، شغّل `npm install` و`npm run build`، وانسخ `dist/assets/` إلى `assets/` قبل النشر من الفرع.
 
 ## التشغيل محليًا
 
